@@ -5,41 +5,56 @@
 \alias{scale_pattern_shape_discrete}
 \alias{scale_pattern_shape_ordinal}
 \alias{scale_pattern_shape_continuous}
-\title{Scales for shapes, aka glyphs}
+\alias{scale_pattern_shape_binned}
+\title{Scales for pattern shapes}
 \usage{
 scale_pattern_shape(..., solid = NULL, palette = NULL)
 
 scale_pattern_shape_discrete(..., solid = NULL, palette = NULL)
 
-scale_pattern_shape_ordinal(...)
+scale_pattern_shape_ordinal(..., solid = NULL, palette = NULL)
 
-scale_pattern_shape_continuous(...)
+scale_pattern_shape_continuous(
+  ...,
+  choices = NULL,
+  palette = NULL,
+  guide = "legend"
+)
+
+scale_pattern_shape_binned(..., choices = NULL, palette = NULL)
 }
 \arguments{
-\item{...}{other arguments passed to discrete_scale()}
+\item{...}{Other arguments passed to \code{\link[ggplot2:discrete_scale]{ggplot2::discrete_scale()}},
+\code{\link[ggplot2:continuous_scale]{ggplot2::continuous_scale()}} or \code{\link[ggplot2:binned_scale]{ggplot2::binned_scale()}}.}
 
 \item{solid}{Should the shapes be solid, \code{TRUE}, or hollow,
 \code{FALSE}?  If \code{NULL} (and \code{palette} is \code{NULL}) uses the \code{palette.pattern_shape.discrete}
 theme element (see \link{pattern_palettes}) else solid shapes.}
 
-\item{palette}{A palette function or a character vector of shapes (see \code{\link[scales:pal_manual]{scales::pal_manual()}}).
-For numeric (\code{pch}) shapes use e.g. \code{palette = scales::pal_manual(c(1, 2, 3))}
-or \code{\link[=scale_pattern_shape_manual]{scale_pattern_shape_manual()}}.
-Takes precedence over \code{solid}.}
+\item{palette}{A palette function. Discrete and ordinal scales also accept
+a character vector of shapes (see \code{\link[scales:pal_manual]{scales::pal_manual()}}).
+For numeric (\code{pch}) shapes on a discrete scale, use
+\code{palette = scales::pal_manual(c(1, 2, 3))} or \code{\link[=scale_pattern_shape_manual]{scale_pattern_shape_manual()}}.
+Takes precedence over \code{solid} or \code{choices}.}
+
+\item{choices}{An ordered vector of shapes for a continuous or binned scale.
+The continuous scale divides its limits into equal-width intervals,
+one per shape. The binned scale assigns shapes to the intervals defined by
+its breaks. Both scales can also use a function supplied through
+\code{palette} or the \code{palette.pattern_shape.continuous} theme element
+(see \link{pattern_palettes}).}
+
+\item{guide}{A guide name or object for the continuous scale.}
 }
 \value{
 A \link[ggplot2:Scale]{ggplot2::Scale} object.
 }
 \description{
-\code{scale_pattern_shape} maps discrete variables to six easily discernible shapes.
-If you have more than six levels, you will get a warning message, and the
-seventh and subsequence levels will not appear on the plot. Use
-\code{\link[=scale_pattern_shape_manual]{scale_pattern_shape_manual()}} to supply your own values. You can not map
-a continuous variable to shape unless \code{scale_pattern_shape_binned()} is used. Still,
-as shape has no inherent order, this use is not advised..
-}
-\details{
-Scales for area or radius
+The default discrete palette provides six shapes for the "pch" pattern.
+Use \code{\link[=scale_pattern_shape_manual]{scale_pattern_shape_manual()}} to supply shapes for additional levels.
+Ordered palettes can represent ordinal or numeric values. For example,
+\code{c("convex3", "convex4", "convex5")} represents an increasing number of sides
+for the "regular_polygon" pattern.
 }
 \examples{
   if (require("ggplot2")) {
@@ -59,6 +74,13 @@ Scales for area or radius
         title    = "ggpattern::geom_violin_pattern()",
         subtitle = "pattern = 'pch'"
       )
+    plot(gg)
+
+    # Map increasing values to polygons with more sides
+    polygons <- data.frame(x = 1:3, y = 1, sides = 3:5)
+    gg <- ggplot(polygons, aes(x, y, pattern_shape = sides)) +
+      geom_col_pattern(pattern = "regular_polygon") +
+      scale_pattern_shape_continuous(choices = paste0("convex", 3:5))
     plot(gg)
   }
 
