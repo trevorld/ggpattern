@@ -31,7 +31,6 @@ test_that("Zero area array fills work", {
 
   # Rendering zero area array fills used to cause an error.
   tmp <- tempfile(fileext = ".png")
-  ggsave(tmp, p)
-
-  expect_true(TRUE)
+  on.exit(unlink(tmp), add = TRUE)
+  expect_no_error(ggsave(tmp, p, width = 7, height = 7))
 })

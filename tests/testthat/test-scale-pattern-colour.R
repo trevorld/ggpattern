@@ -48,6 +48,7 @@ test_that("pattern colour scales use their own theme elements", {
 })
 
 test_that("continuous colour scales keep their colourbar with `aesthetics = \"pattern_color\"`", {
+  withr::local_pdf(NULL)
   df <- data.frame(x = 1:2, y = 1, z = c(0, 1))
   p <- ggplot(df, aes(x, y, pattern_colour = z)) +
     geom_col_pattern() +

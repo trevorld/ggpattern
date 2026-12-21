@@ -103,8 +103,7 @@ test_that("`make_GeomPattern()` makes a pattern geom from a geom", {
     expect_colours(quantiles$gp$col, "red")
 
     expect_equal(class(make_GeomPattern(GeomTile))[1L], "GeomTilePattern")
-    withr::with_options(list(cli.num_colors = 1L),
-                        expect_error(make_GeomPattern(geom_tile()), "must be a <Geom> object"))
+    expect_error(make_GeomPattern(geom_tile()), "must be a <Geom> object")
 })
 
 test_that("`make_GeomPattern()` returns a pattern geom as it is", {
@@ -192,8 +191,7 @@ test_that("`make_geom_pattern()` makes a pattern geom function from a geom", {
     expect_identical(make_geom_pattern(GeomRectPattern)()$geom, GeomRectPattern)
     expect_false(identical(make_geom_pattern(GeomRect, area_by = "trace")()$geom, GeomRectPattern))
 
-    withr::with_options(list(cli.num_colors = 1L),
-                        expect_error(make_geom_pattern("geom_rect"), "must be a function or a <Geom> object"))
+    expect_error(make_geom_pattern("geom_rect"), "must be a function or a <Geom> object")
 })
 
 test_that("`area_by` functions are given the draw method's parameters they have arguments for", {
@@ -583,4 +581,18 @@ test_that("`with_pattern()` makes a pattern layer from a layer", {
     p <- ggplot(df) + patterned
     expect_equal(pattern_names(layer_grob(p)[[1]]), c("circle", "circle"))
     expect_no_error(print(p))
+})
+
+test_that("`with_pattern_reserved` has every argument of `gridpattern::with_pattern()` and `patternGrob()`", {
+    # (a column with the name of one of their arguments is an error (or is taken as that argument)
+    #  so a new argument must be added to `with_pattern_reserved`.
+    #  The CRAN tarball has no tests so this isn't run by `{gridpattern}`'s reverse dependency check:
+    #  run our tests against the development `{gridpattern}` before it is released)
+    methods <- c("gTree", "gList", "grob")
+    args <- lapply(methods, function(cl) {
+        names(formals(getS3method("with_pattern", cl, envir = asNamespace("gridpattern"))))
+    })
+    args <- c(unlist(args), names(formals(gridpattern::patternGrob)))
+    # (`pattern` is the pattern's name and is passed on)
+    expect_setequal(setdiff(args, c("...", "pattern")), setdiff(with_pattern_reserved, c("boundary", "PANEL")))
 })

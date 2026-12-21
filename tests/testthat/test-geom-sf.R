@@ -43,8 +43,8 @@ test_that("`geom_sf_pattern()` works as expected", {
       # Avoid {sfheaders} Suggests by using output from `dput(this_sf)`
       this_sf <- structure(list(id = 1L,
             geometry = structure(list(structure(list(
-                                                     structure(c(0, 4, 4, 0, 0, 0, 0, 4, 4, 0), .Dim = c(5L, 2L)),
-                                                     structure(c(1, 2, 2, 1, 1, 1, 1, 2, 2, 1), .Dim = c(5L, 2L))),
+                                                     structure(c(0, 4, 4, 0, 0, 0, 0, 4, 4, 0), dim = c(5L, 2L)),
+                                                     structure(c(1, 2, 2, 1, 1, 1, 1, 2, 2, 1), dim = c(5L, 2L))),
                                                 class = c("XY", "POLYGON", "sfg"))),
                                  n_empty = 0L,
                                  crs = structure(list(
