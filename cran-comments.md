@@ -16,7 +16,20 @@ OK
 
 ## revdepcheck results
 
-We checked 11 reverse dependencies (1 from CRAN + 10 from Bioconductor), comparing R CMD check results across CRAN and dev versions of this package.
+We checked 20 reverse dependencies (14 from CRAN + 6 from Bioconductor), comparing R CMD check results across CRAN and dev versions of this package.
 
  * We saw 0 new problems
- * We failed to check 0 packages
+ * We failed to check 5 packages
+
+Issues with CRAN packages are summarised below.
+
+### Failed to check
+
+The following packages could not be checked with either the CRAN or dev version of this package
+because some of their dependencies (e.g. `V8` and `Rmpi`) failed to install on the local machine:
+
+* countryatlas
+* deeptime
+* descriptio
+* designit
+* redist
