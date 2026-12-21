@@ -1,11 +1,10 @@
-# ggpattern 1.4.0 (development)
+# ggpattern 1.4.1
 
 ## Breaking changes
 
-* Most pattern aesthetics are now unset by default (internally `NaN`)
+* Most pattern aesthetics are now unset by default
   so the pattern's own default applies (falling back to `{gridpattern}`'s generic defaults)
   instead of `{ggpattern}`'s one-size-fits-all values.
-  The only exception is `pattern` itself.
   The generic defaults match our previous defaults so most patterns render the same as before
   but this changes the default appearance of a few patterns:
 
@@ -17,14 +16,12 @@
   Set the aesthetic explicitly to restore the previous appearance.
   Custom patterns registered with `gridpattern::register_pattern()` may now declare their own defaults
   for any of these aesthetics.
-* Legend keys are now scaled by `{gridpattern}` (using its new numeric `legend` argument)
-  which draws the key's pattern in a viewport larger than the key
-  instead of us rescaling `pattern_spacing`, `pattern_xoffset`, and `pattern_yoffset`.
-  All relative ("snpc") lengths now scale together in legend keys
-  (including those of custom patterns e.g. a "wave" amplitude or a pattern-specific spacing default).
-  `pattern_key_scale_factor` still multiplies the spacing and offsets of absolute lengths (e.g. "cm" `pattern_units`)
-  and "npc" `pattern_units` are now scaled like "snpc" units.
+* Legend keys are now scaled by `{gridpattern}` so all relative ("snpc") lengths
+  scale together, including those of custom patterns.
+  `pattern_key_scale_factor` still multiplies the spacing and offsets of absolute lengths (e.g. "cm" `pattern_units`).
   Legend keys look essentially the same as before.
+* `pattern_units` may no longer be "npc", "native", nor "null" (now an error thrown by `{gridpattern}`).
+  Use "snpc" (the default) for lengths relative to the viewport or an absolute unit such as "cm" or "inches".
 * A numeric `pattern_shape` is no longer silently replaced with `"convex6"` for the "regular_polygon" pattern
   and instead throws an error.
   This most likely affects plots that map `pattern_shape` while also mapping `pattern` to a mix of
@@ -35,26 +32,19 @@
 * An `NA` value of an aesthetic is now always passed on to `{gridpattern}` where it may be meaningful
   e.g. an `NA` `pattern_fill2` is now a transparent colour (previously replaced by the default `pattern_fill2`)
   and an `NA` `pattern_shape` still draws nothing for the "pch" pattern.
-* The `choices` and `range` arguments of our `scale_pattern_*_discrete()` and `scale_pattern_*_continuous()` scales
-  and of `scale_pattern_alpha_ordinal()`, `scale_pattern_linewidth_ordinal()`, and `scale_pattern_size_ordinal()`
-  (and the `solid` argument of `scale_pattern_shape()`) now default to `NULL`
-  which uses the scale's `palette.<aesthetic>.<type>` theme element if set else the previous default (#172).
-  A `NULL` `choices` or `range` is no longer an error when the scale is made;
-  a scale without a default palette (e.g. `scale_pattern_type_discrete()`) instead throws an error
-  when it is used without a `choices`, `range`, `palette`, or theme palette.
-  `scale_pattern_colour_discrete()`, `scale_pattern_fill_discrete()`, and `scale_pattern_fill2_discrete()`
-  are no longer aliases of the `scale_pattern_*_hue()` scales (though they still accept their arguments)
-  and the `type` of `scale_pattern_colour_continuous()`, `scale_pattern_fill_continuous()`,
-  and `scale_pattern_fill2_continuous()` now defaults to `NULL` (previously `"gradient"` when the option was unset).
-  The default palettes are unchanged.
-* `scale_pattern_continuous()` and the `scale_pattern_*_continuous()` scales that pick from `choices`
-  (`pattern_type`, `pattern_subtype`, `pattern_filename`, `pattern_filter`, `pattern_gravity`,
-  `pattern_orientation`, `pattern_grid`, and `pattern_units`) now split the data into equal-width bins (#176).
-  Like `{ggplot2}`'s binned scales a value on the edge between two bins goes in the lower bin
-  (so evenly spaced values get the same choices as the discrete scale would give them as a factor)
-  and values outside the limits (e.g. with `oob = scales::oob_keep`) are `NA`.
+* To support the new `palette` argument and theme elements of our scales (#172):
+
+  + Their `choices` and `range` arguments (and the `solid` argument of `scale_pattern_shape()`) now default to `NULL`
+    (use the theme palette if set else the previous default).
+    A scale without a default palette (e.g. `scale_pattern_type_discrete()`) now throws its error when it is used
+    instead of when it is made.
+  + `scale_pattern_colour_discrete()`, `scale_pattern_fill_discrete()`, and `scale_pattern_fill2_discrete()`
+    are no longer aliases of the `scale_pattern_*_hue()` scales (though they still accept their arguments)
+    and the `type` of their `_continuous()` counterparts now defaults to `NULL`.
+    The default palettes are unchanged.
+* `scale_pattern_continuous()` and the other continuous scales that pick from `choices`
+  now split the data into equal-width bins like `{ggplot2}`'s binned scales (#176).
   Previously the last choice was only used at the maximum
-  (e.g. `1:10` with three choices gave 5, 4, and 1 values instead of 4, 3, and 3)
   so some values now get a different choice.
 
 ## Deprecated features
@@ -71,27 +61,16 @@
   `scale_pattern_linetype()`, and `scale_pattern_shape()`) have a new `palette` argument (#172)
   e.g. `scale_pattern_type_discrete(palette = c("hexagonal", "rhombille", "pythagorean"))`.
   It takes precedence over `choices` or `range`.
-* Like `{ggplot2}`'s own scales these scales now look up their palette in the
-  `palette.<aesthetic>.discrete` or `palette.<aesthetic>.continuous` theme element when not given one
-  e.g. `theme(palette.pattern_type.discrete = c("hexagonal", "rhombille", "pythagorean"))` (#172).
-  We register these theme elements for every pattern aesthetic with a scale when `{ggpattern}` is loaded
-  (see `?pattern_palettes`).
+  Like `{ggplot2}`'s own scales they otherwise look up their palette in the
+  `palette.<aesthetic>.discrete` or `palette.<aesthetic>.continuous` theme element (see `?pattern_palettes`).
 * New `make_GeomPattern()` makes a pattern geom from (almost) any `{ggplot2}` (or extension) geom:
   it draws the geom's grob and fills each of its areas with the pattern of its row
-  (use `ggplot2::make_constructor()` to make its `geom_*_pattern()` function).
-  Its `area_by` argument says how the areas are matched to the rows of the data
-  (`"row"`, `"group"`, or a function) or else (by default for a geom we don't know)
-  each area is traced back to its row by the fill it was drawn with (`"trace"`).
+  (its `area_by` argument says how the areas are matched to the rows of the data).
   Filling areas other than rectangles, polygons, and paths (e.g. circles or round rectangles) requires R (>= 4.2.0).
 * We now re-export `gridpattern::with_pattern()` whose new `Layer` method makes a pattern layer from a layer
-  e.g. `with_pattern(geom_smooth(), pattern_fill = "white")`
-  (using our pattern geom for the layer's geom if we have one else `make_GeomPattern()`).
-  It also has a new `gg` method which returns any other `{ggplot2}` object as it is
-  (e.g. a coord, scale, facet, theme, `labs()`, or `guides()`) so that it can be given a list of them and layers
-  e.g. what `geom_sf()` returns: `with_pattern(geom_sf(), pattern = "circle")`.
-  It is an error to give it a plot or a geom.
-  A `NULL` in such a list is also left as it is e.g. `with_pattern(list(geom_col(), if (flip) coord_flip()))`.
-  Requires `{gridpattern}` (>= 1.6.0-17).
+  e.g. `with_pattern(geom_smooth(), pattern_fill = "white")`.
+  It also accepts a list of layers and other `{ggplot2}` objects (which are left as they are)
+  e.g. `with_pattern(geom_sf(), pattern = "circle")`.
 * New `make_geom_pattern()` makes a `geom_*_pattern()` function (#168)
   from a `geom_*()` function e.g. `geom_smooth_pattern <- make_geom_pattern(geom_smooth)`
   (it keeps the function's stat, position, and other defaults)
@@ -102,26 +81,21 @@
   and a new "Developing Pattern Geoms" vignette.
 * New `geom_contour_filled_pattern()`, `geom_density_2d_filled_pattern()`
   (and its alias `geom_density2d_filled_pattern()`), `geom_dotplot_pattern()`, and `geom_hex_pattern()`
-  (and their `GeomContourFilledPattern`, `GeomDensity2dFilledPattern`, `GeomDotplotPattern`,
-  and `GeomHexPattern` geoms) (#162).
-  `geom_dotplot_pattern()` requires R (>= 4.2.0) (it is an error otherwise)
-  and `geom_hex_pattern()` requires `{hexbin}`.
+  and their `Geom*Pattern` geoms (#162).
+  `geom_dotplot_pattern()` requires R (>= 4.2.0) and `geom_hex_pattern()` requires `{hexbin}`.
 * New `geom_point_pattern()` which fills each point with a filled symbol (`shape` 21 to 25, its default is 21)
   with its own pattern (e.g. a different image per point using the "image" pattern and `pattern_filename`)
-  and its `draw_key_point_pattern()` legend key glyph.
+  and its `GeomPointPattern` geom and `draw_key_point_pattern()` legend key glyph (#54).
   Points with other shapes are drawn as by `geom_point()`.
-  Requires R (>= 4.2.0) (it is an error otherwise).
+  Requires R (>= 4.2.0).
 * New `pattern_linewidth` aesthetic for the stroke line width of patterns
   (matching `{ggplot2}`'s renaming of the `size` aesthetic to `linewidth` for line widths)
-  with new `scale_pattern_linewidth()`, `scale_pattern_linewidth_continuous()`,
-  `scale_pattern_linewidth_discrete()`, `scale_pattern_linewidth_ordinal()`,
-  `scale_pattern_linewidth_manual()`, and `scale_pattern_linewidth_identity()` scales (#83).
+  with new `scale_pattern_linewidth*()` scales (#83).
   Using `pattern_size` for line widths is now superseded (but not deprecated)
   and remains the fontsize of the "text" pattern:
 
-  + If `pattern_linewidth` is unset it falls back to `pattern_size` so existing plots render unchanged.
-  + If both are set `pattern_linewidth` is the line width while `pattern_size` is the fontsize
-    (custom patterns may use both via `params$pattern_linewidth` and `params$pattern_size`).
+  + If `pattern_linewidth` is unset it falls back to `pattern_size` so existing plots render unchanged;
+    if both are set `pattern_linewidth` is the line width while `pattern_size` is the fontsize.
   + Unlike `scale_pattern_size()` (which uses `scales::area_pal()`)
     the new continuous scale maps linearly to the range like `ggplot2::scale_linewidth()`.
 
@@ -130,44 +104,32 @@
 * `GeomTilePattern` (and so `GeomBin2dPattern`) now has the same `non_missing_aes` as `ggplot2::GeomTile`.
 * The `setup_data()` of `GeomBarPattern`, `GeomColPattern`, and `GeomTilePattern` now uses their own
   (or their subclass's) default `width` and `height` (previously that of `ggplot2::GeomBar` or `ggplot2::GeomTile`).
-  They and `GeomAreaPattern` now call the `setup_data()` and `setup_params()` of the `{ggplot2}` geom they copy
-  when the plot is drawn instead of a copy of them made when `{ggpattern}` was installed.
 * `GeomSfPattern` now has the same default aesthetics as `ggplot2::GeomSf`
   e.g. its default `linetype` is now the theme's `linetype` (previously that of a polygon i.e. the theme's `bordertype`).
-* Our geoms now draw the grob of the `{ggplot2}` geom they extend and fill each of its areas with a pattern in place
-  (using `gridpattern::with_pattern()`, #158)
-  instead of copying its grob-construction logic.
-  Each area keeps the pattern of its row (e.g. each bar, polygon group, or contiguous piece of a ribbon
-  gets its own gradient or image) and lines, points, and text (e.g. boxplot outliers, whiskers, and medians) are left alone.
-  Each area's fill, pattern, and border are now drawn in turn (like `{ggplot2}` draws its areas)
-  instead of every border being drawn above every pattern
-  so overlapping areas stack correctly and the border shared by neighbouring areas (e.g. tiles) is partly covered by the later area.
-  Requires `{gridpattern}` (>= 1.6.0-15).
-* `draw_key_polygon_pattern()`, `draw_key_boxplot_pattern()`, and `draw_key_crossbar_pattern()`
-  now fill the area of `{ggplot2}`'s `draw_key_polygon()`, `draw_key_boxplot()`, and `draw_key_crossbar()` key glyphs
-  with a pattern (using `gridpattern::with_pattern()`, #158) instead of drawing their own glyphs.
-  So legend key borders now have the same width as the geom's borders (previously thinner),
-  the border of boxplot and crossbar keys is drawn above the pattern,
-  and boxplot and crossbar keys now respect `orientation` and the whisker, median, box, and staple graphical parameters.
-* `geom_ribbon_pattern()`, `geom_area_pattern()`, and `geom_density_pattern()` now support a `fill` or `alpha`
-  that varies along the ribbon (drawn as a gradient by `{ggplot2}`) in linear coordinates.
-  Only the pattern aesthetics must be constant.
-* The patterns of `geom_polygon_pattern()` polygons with a `subgroup` (i.e. holes) and of `geom_sf_pattern()`
-  are now positioned the same as those of other polygons
-  (their bounding box was previously measured in the wrong viewport).
-* `geom_sf_pattern()` still draws one pattern per row (filling all the polygons of a `MULTIPOLYGON` as one region)
-  and now also fills each polygon of a `GEOMETRYCOLLECTION` (with the pattern of its row).
-  Each row's fill, pattern, and border are now drawn together (in row order like `{ggplot2}`)
-  and its lines and points are no longer edited (so e.g. closed arrow heads are no longer hollowed out).
+* Our geoms and the `draw_key_polygon_pattern()`, `draw_key_boxplot_pattern()`, and `draw_key_crossbar_pattern()`
+  key glyphs now draw the grob of the `{ggplot2}` geom or key glyph they extend
+  and fill each of its areas with a pattern in place (using `gridpattern::with_pattern()`, #158):
 
-* Bumps required version of `{gridpattern}` to v1.6.0:
+  + Each area keeps the pattern of its row (e.g. each bar, polygon group, or contiguous piece of a ribbon
+    gets its own gradient or image) and lines, points, and text (e.g. boxplot outliers, whiskers, and medians) are left alone.
+  + Each area's fill, pattern, and border are now drawn in turn (like `{ggplot2}` draws its areas)
+    instead of every border being drawn above every pattern so overlapping areas stack correctly.
+  + Legend key borders now have the same width as the geom's borders (previously thinner),
+    the border of boxplot and crossbar keys is drawn above the pattern,
+    and boxplot and crossbar keys now respect `orientation` and the whisker, median, box, and staple graphical parameters.
+  + `geom_ribbon_pattern()`, `geom_area_pattern()`, and `geom_density_pattern()` now support a `fill` or `alpha`
+    that varies along the ribbon in linear coordinates (only the pattern aesthetics must be constant).
+  + The patterns of `geom_polygon_pattern()` polygons with a `subgroup` (i.e. holes) and of `geom_sf_pattern()`
+    are now positioned the same as those of other polygons.
+  + `geom_sf_pattern()` now also fills each polygon of a `GEOMETRYCOLLECTION`
+    and no longer edits its lines and points (so e.g. closed arrow heads are no longer hollowed out).
+* Bumps required version of `{gridpattern}` to v1.6.1:
 
   + This should fix a bug with patterns sometimes not showing up in the legend with larger `pattern_key_scale_factor` values (#86).
   + We now recommend registering custom patterns with `gridpattern::register_pattern()`
     instead of setting the `ggpattern_geometry_funcs` / `ggpattern_array_funcs` global options
     (which still work but may clobber other registrations).
     The *Developing Patterns* vignette has been updated accordingly.
-
 * The default `pattern_res` is now computed by `{gridpattern}` from the graphics device the plot is drawn on
   (instead of by us when the plot is built) so a plot built on one device but drawn on another
   now uses the resolution of the latter.

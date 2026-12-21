@@ -5,9 +5,10 @@ and we omit seven package vignettes.
 ## Test environments
 
 * win-builder (windows, R devel)
-* local (linux, R 4.5.2)
-* github actions (linux, R release)
+* local (linux, R 4.6.2)
 * github actions (linux, R devel)
+* github actions (linux, R release)
+* github actions (linux, R oldrel)
 
 ## R CMD check --as-cran results
 
