@@ -175,8 +175,8 @@ pal_seq_range <- function(range) {
 }
 
 # Fallback palette for scales with no default palette
-pal_required <- function(aesthetic, type, arg) {
-  fn <- paste0("scale_", aesthetic, "_", type)
+pal_required <- function(aesthetic, type, arg, scale_type = type) {
+  fn <- paste0("scale_", aesthetic, "_", scale_type)
   force(arg)
   function(...) {
     cli::cli_abort(c("{.fn {fn}} needs a palette.",
