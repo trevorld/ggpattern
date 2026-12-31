@@ -6,6 +6,8 @@
   no longer throw an error when `choices` contains a single value (#186).
 * `geom_violin_pattern()` no longer throws an error when the deprecated `draw_quantiles` argument
   is used with a `stat` specified as a string such as the default `"ydensity"` (#188).
+* `make_GeomPattern()`, `make_geom_pattern()`, and `with_pattern()` with `area_by = "trace"`
+  no longer throw an error when the geom also draws a fixed hex black fill such as `"#000000"` (#187).
 
 # ggpattern 1.4.1
 
