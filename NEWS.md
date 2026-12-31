@@ -4,6 +4,8 @@
 
 * `scale_pattern_discrete()` and the `scale_pattern_*_discrete()` scales that pick from `choices`
   no longer throw an error when `choices` contains a single value (#186).
+* `geom_violin_pattern()` no longer throws an error when the deprecated `draw_quantiles` argument
+  is used with a `stat` specified as a string such as the default `"ydensity"` (#188).
 
 # ggpattern 1.4.1
 
