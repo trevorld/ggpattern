@@ -26,6 +26,19 @@ test_that("`scale_pattern_discrete()` and `scale_pattern_continuous()` take `cho
                c("none", "circle"))
 })
 
+test_that("discrete `choices` scales work with a single choice (#186)", {
+  expect_equal(scale_values(scale_pattern_discrete(choices = "stripe"), "pattern", c("a", "b")),
+               c("stripe", "stripe"))
+  expect_equal(scale_values(scale_pattern_discrete(choices = "stripe"), "pattern", "a"),
+               "stripe")
+  expect_equal(scale_values(scale_pattern_type_discrete(choices = "a"), "pattern_type", c("a", "b", "c")),
+               c("a", "a", "a"))
+  expect_equal(pal_choices_discrete("stripe")(3L), rep("stripe", 3L))
+  # No levels gives no values
+  expect_equal(pal_choices_discrete("stripe")(0L), character(0))
+  expect_equal(pal_choices_discrete(c("stripe", "circle"))(0L), character(0))
+})
+
 test_that("continuous `choices` scales split the data into equal-width bins (#176)", {
   choices <- c("stripe", "crosshatch", "circle")
   expect_equal(scale_values(scale_pattern_continuous(choices = choices), "pattern", 1:10),

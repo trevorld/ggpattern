@@ -143,11 +143,17 @@ check_palette <- function(palette, aesthetic, type, values_arg = NULL, call = ca
 }
 
 # Discrete palette that spreads the `choices` across the levels
+# (`cut()` needs at least one level and at least two intervals
+# so there is nothing to cut with no levels and a single choice is simply repeated)
 pal_choices_discrete <- function(choices) {
   force(choices)
   function(n) {
-    idx <- cut(seq(n), length(choices), labels = FALSE, include.lowest = TRUE)
-    choices[idx]
+    if (n == 0L || length(choices) == 1L) {
+      rep_len(choices, n)
+    } else {
+      idx <- cut(seq_len(n), length(choices), labels = FALSE, include.lowest = TRUE)
+      choices[idx]
+    }
   }
 }
 
