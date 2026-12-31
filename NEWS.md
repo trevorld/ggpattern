@@ -1,3 +1,10 @@
+# ggpattern 1.4.2 (development)
+
+## Bug fixes and minor improvements
+
+* `scale_pattern_discrete()` and the `scale_pattern_*_discrete()` scales that pick from `choices`
+  no longer throw an error when `choices` contains a single value (#186).
+
 # ggpattern 1.4.1
 
 ## Breaking changes
