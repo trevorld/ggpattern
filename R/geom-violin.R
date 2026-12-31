@@ -16,20 +16,13 @@ geom_violin_pattern <- function(mapping = NULL, data = NULL,
                                 show.legend = NA,
                                 inherit.aes = TRUE) {
 
-  extra <- list()
   if (lifecycle::is_present(draw_quantiles)) {
     deprecate_soft(
-	  "1.3.1",
+      "1.3.1",
       what = "geom_violin_pattern(draw_quantiles)",
       with = "geom_violin_pattern(quantile.linetype)"
-	)
+    )
     stopifnot(is.numeric(draw_quantiles))
-
-	# Pass on to stat when stat accepts 'quantiles'
-    # stat <- validate_subclass(stat, "Stat", current_call(), caller_env())
-    if ("quantiles" %in% stat$parameters()) {
-      extra$quantiles <- draw_quantiles
-    }
 
     # Turn on quantile lines
     if (!is.null(quantile.linetype)) {
@@ -43,7 +36,7 @@ geom_violin_pattern <- function(mapping = NULL, data = NULL,
     linewidth = quantile.linewidth
   )
 
-  layer(
+  l <- layer(
     data = data,
     mapping = mapping,
     stat = stat,
@@ -58,10 +51,16 @@ geom_violin_pattern <- function(mapping = NULL, data = NULL,
       orientation = orientation,
       bounds = bounds,
       quantile_gp = quantile_gp,
-      !!!extra,
       ...
     )
   )
+
+  # Pass `draw_quantiles` on to the stat when the stat accepts `quantiles`.
+  # We check the layer's stat since `stat` may still be a string like "ydensity".
+  if (lifecycle::is_present(draw_quantiles) && "quantiles" %in% l$stat$parameters()) {
+    l$stat_params$quantiles <- draw_quantiles
+  }
+  l
 }
 
 #' @rdname ggpattern-ggproto
