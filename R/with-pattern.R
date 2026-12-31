@@ -355,6 +355,8 @@ tracer_id <- function(fill) {
     is_tracer <- is.character(fill) & grepl("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$", fill)
     id <- rep_len(NA_integer_, length(fill))
     id[is_tracer] <- strtoi(substr(fill[is_tracer], 2L, 7L), 16L)
+    # (the tracer fills start at 1 so black isn't one, an id of zero would also drop out of `first[id]`)
+    id[id %in% 0L] <- NA_integer_
     alpha <- rep_len(NA_real_, length(fill))
     has_alpha <- is_tracer & nchar(fill) == 9L
     alpha[has_alpha] <- strtoi(substr(fill[has_alpha], 8L, 9L), 16L) / 255

@@ -415,6 +415,19 @@ test_that("`make_GeomPattern()` traces the row of each area by its fill", {
     # (any other fills can be traced too e.g. palette numbers)
     expect_equal(fill_restorer(c(2, 3), 1:2)(c("#000002", "black")), c("3", "black"))
 
+    # a fixed hex black fill isn't a tracer fill (#187)
+    expect_equal(tracer_id(c("#000000", "#000000FF", "#00000000", "#000001"))$id, c(NA, NA, NA, 1L))
+    expect_equal(fill_restorer("red", 1L)(c("#000000", "#000001")), c("#000000", "red"))
+    for (black in c("#000000", "#000000FF")) {
+        draw <- function(data) {
+            grid::grobTree(grid::rectGrob(gp = grid::gpar(fill = data$fill)),
+                           grid::rectGrob(width = 0.1, gp = grid::gpar(fill = black)))
+        }
+        grob <- draw_traced(draw, data.frame(fill = "red", pattern = "circle"))
+        expect_equal(pattern_names(grob), "circle")
+        expect_true(all(c("red", black) %in% all_fills(grob)))
+    }
+
     # without fills to trace an area per row is assumed
     data <- data.frame(pattern = c("stripe", "circle"))
     draw <- function(data) grid::rectGrob(x = c(0.25, 0.75), width = 0.4)
