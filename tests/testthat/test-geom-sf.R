@@ -91,3 +91,42 @@ test_that("`geom_sf_pattern()` draws one pattern per row", {
         scale_pattern_manual(values = c("circle", "gradient", "stripe", "none", "crosshatch"))
     expect_length(pattern_names(layer_grob(p)[[1]]), nrow(nc)) # Currituck (row 5) has 3 polygons
 })
+
+test_that("`geom_sf_pattern()` works with layers `sf` doesn't draw as a grob per row", {
+    point <- function(x) sf::st_point(c(x, x))
+    line <- function(x0) sf::st_linestring(rbind(c(x0, 0), c(x0 + 1, 1)))
+    multi <- function(...) sf::st_multipolygon(list(...))
+    layer_sf_grob <- function(...) {
+        df <- sf::st_sf(id = c("a", "b"), geometry = sf::st_sfc(...))
+        p <- ggplot(df) + geom_sf_pattern(aes(pattern = id)) +
+            scale_pattern_manual(values = c(a = "circle", b = "stripe"))
+        layer_grob(p)[[1]]
+    }
+
+    # layers of just points or just lines are a single grob without any areas (#185)
+    grob <- layer_sf_grob(point(0), point(1))
+    expect_length(pattern_names(grob), 0L)
+    expect_length(find_grobs(grob, "points"), 1L)
+    expect_length(pattern_names(layer_sf_grob(line(0), line(2))), 0L)
+    expect_length(pattern_names(layer_sf_grob(point(0), sf::st_multipoint(rbind(c(1, 1), c(2, 2))))), 0L)
+    expect_length(pattern_names(layer_sf_grob(line(0), sf::st_multilinestring(list(line(2), line(4))))), 0L)
+
+    # a layer of just geometry collections is a grob per member of each collection
+    grob <- layer_sf_grob(
+        sf::st_geometrycollection(list(point(3), sf_square(0))),
+        sf::st_geometrycollection(list(sf_square(2), point(4), sf_square(4)))
+    )
+    expect_equal(pattern_names(grob), c("circle", "stripe", "stripe"))
+    grob <- layer_sf_grob(
+        sf::st_geometrycollection(),
+        sf::st_geometrycollection(list(sf_square(0), sf_square(2)))
+    )
+    expect_equal(pattern_names(grob), c("stripe", "stripe"))
+
+    # (unless every member is a multipolygon which are all drawn as a single `pathgrob`)
+    grob <- layer_sf_grob(
+        sf::st_geometrycollection(list(multi(sf_square(0)), multi(sf_square(2), sf_square(4)))),
+        sf::st_geometrycollection(list(multi(sf_square(6))))
+    )
+    expect_equal(pattern_names(grob), c("circle", "circle", "circle", "stripe"))
+})

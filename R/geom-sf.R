@@ -19,7 +19,7 @@ GeomSfPattern <- ggproto("GeomSfPattern", GeomSf,
     if (is.grob(grob)) grob <- gList(grob)
 
     # One pattern per row filling all its polygons as a single region
-    # (except the polygons of a geometry collection which are each their own grob)
+    # (except the polygons of a geometry collection which are each their own area)
     rows <- sf_area_rows(grob, data$geometry)
     if (length(rows) > 0L) {
       pool <- sf_area_pools(rows, data$geometry)
@@ -64,19 +64,27 @@ geom_sf_pattern <- function(mapping = aes(), data = NULL, stat = "sf",
 # The row of each area (in the order of `gridpattern::area_boundaries()`)
 # of the `gList` `grobs` that `sf::st_as_grob()` drew for `geometry`
 sf_area_rows <- function(grobs, geometry) {
-  if (length(grobs) == length(geometry)) {
-    # (a grob per row)
-    n_row <- vapply(grobs, function(g) length(gridpattern::area_boundaries(gList(g))), integer(1L))
-  } else {
-    # a single `pathgrob` of every non-empty (multi)polygon with a path per polygon
-    if (length(grobs) != 1L || !inherits(grobs[[1L]], "pathgrob")) abort_sf_areas(grobs, geometry)
-    path <- grobs[[1L]]
-    n_row <- ifelse(sf::st_is_empty(geometry), 0L,
-                    ifelse(sf::st_is(geometry, "MULTIPOLYGON"), lengths(geometry), 1L))
-    n_paths <- length(path$pathId.lengths %||% unique(path$pathId %||% 1L))
-    if (sum(n_row) != n_paths) abort_sf_areas(grobs, geometry)
+  # `sf` (>= 1.1-4) draws a layer of just geometry collections as if a layer of their members
+  rows <- seq_along(geometry)
+  members <- geometry
+  if (all(sf::st_is(geometry, "GEOMETRYCOLLECTION")) && any(lengths(geometry) > 0L)) {
+    rows <- rep(rows, lengths(geometry))
+    members <- do.call(sf::st_sfc, unlist(geometry, recursive = FALSE))
   }
-  rep(seq_along(geometry), n_row)
+  if (length(grobs) == length(members)) {
+    # (a grob per row or per member)
+    n_areas <- vapply(grobs, function(g) length(gridpattern::area_boundaries(gList(g))), integer(1L))
+  } else if (length(grobs) == 1L && inherits(grobs[[1L]], "pathgrob")) {
+    # a single `pathgrob` of every non-empty (multi)polygon with a path per polygon
+    n_areas <- ifelse(sf::st_is_empty(members), 0L,
+                      ifelse(sf::st_is(members, "MULTIPOLYGON"), lengths(members), 1L))
+    if (sum(n_areas) != length(grobs[[1L]]$pathId.lengths)) abort_sf_areas(grobs, geometry)
+  } else {
+    # (no areas e.g. the single grob of a layer of just points or just lines)
+    if (length(gridpattern::area_boundaries(grobs)) > 0L) abort_sf_areas(grobs, geometry)
+    n_areas <- 0L
+  }
+  rep(rows, n_areas)
 }
 
 # (`sf::st_as_grob()` drew `geometry` in a way we don't know how to match to its rows)
@@ -89,7 +97,7 @@ abort_sf_areas <- function(grobs, geometry) {
 }
 
 # The `pool` of each area (areas with the same `pool` are filled as one region by the same pattern):
-# its row except areas of a geometry collection (each their own grob)
+# its row except areas of a geometry collection (each their own pool)
 sf_area_pools <- function(rows, geometry) {
   is_collection <- sf::st_is(geometry, "GEOMETRYCOLLECTION")[rows]
   pool <- as.character(rows)

@@ -8,6 +8,8 @@
   is used with a `stat` specified as a string such as the default `"ydensity"` (#188).
 * `make_GeomPattern()`, `make_geom_pattern()`, and `with_pattern()` with `area_by = "trace"`
   no longer throw an error when the geom also draws a fixed hex black fill such as `"#000000"` (#187).
+* `geom_sf_pattern()` no longer throws an error for a layer of two or more features
+  that are all points, all lines, or all geometry collections (#185).
 
 # ggpattern 1.4.1
 
