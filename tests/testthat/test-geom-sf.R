@@ -1,6 +1,5 @@
 test_that("`geom_sf_pattern()` works as expected", {
     skip_on_ci()
-    skip_if_not_installed("sf")
     skip_if_not_installed("vdiffr")
     library("vdiffr")
 
@@ -64,7 +63,6 @@ test_that("`geom_sf_pattern()` works as expected", {
 })
 
 test_that("`geom_sf_pattern()` draws one pattern per row", {
-    skip_if_not_installed("sf")
     triangle <- function(x0) sf::st_polygon(list(rbind(c(x0, 0), c(x0 + 1, 0), c(x0 + 1, 1), c(x0, 0))))
     geometry <- sf::st_sfc(
         # a multipolygon (e.g. a county with islands) is a single area

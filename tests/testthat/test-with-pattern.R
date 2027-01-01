@@ -170,7 +170,6 @@ test_that("`make_geom_pattern()` makes a pattern geom function from a geom funct
     }
 
     # a function that returns a list e.g. `geom_sf()`
-    skip_if_not_installed("sf")
     out <- make_geom_pattern(geom_sf)(pattern = "circle")
     expect_identical(out[[1L]]$geom, GeomSfPattern)
     expect_equal(out[[1L]]$aes_params$pattern, "circle")
@@ -281,6 +280,10 @@ test_that("the areas `{ggplot2}`'s geoms draw have the rows we assume they do", 
     xy <- spec(rows, aes(x, y, pattern = pat))
     contour <- spec(ggplot2::faithfuld, level_pattern, stat = "contour_filled", params = list(bins = 4),
                     patterns = pats)
+    # (the point doesn't have an area and the squares of the multipolygon are filled as one area by ours
+    #  but each by tracing)
+    geometry <- sf::st_sfc(sf_square(6), sf::st_multipolygon(list(sf_square(0), sf_square(2))),
+                           sf::st_point(c(9, 0)), sf_square(4))
     specs <- list(
         GeomRect = spec(rows, aes(xmin = x, xmax = x + 0.9, ymin = 0, ymax = y, pattern = pat)),
         GeomTile = xy,
@@ -307,21 +310,15 @@ test_that("the areas `{ggplot2}`'s geoms draw have the rows we assume they do", 
         GeomRibbon = spec(groups, aes(x, ymin = 0, ymax = y, group = g, pattern = pat)),
         GeomArea = spec(groups, aes(x, y, group = g, pattern = pat), stat = "align", position = "stack"),
         GeomDensity = spec(groups, aes(y, group = g, pattern = pat), stat = "density"),
-        GeomViolin = spec(groups, aes(g, y, pattern = pat), stat = "ydensity")
+        GeomViolin = spec(groups, aes(g, y, pattern = pat), stat = "ydensity"),
+        GeomSf = spec(sf::st_sf(pat = pats, geometry = geometry), aes(geometry = geometry, pattern = pat),
+                      stat = "sf", patterns = pats[-3L], extra = coord_sf(), pooled = TRUE)
     )
-    # (the geoms whose spec needs a suggested package)
-    optional <- c("GeomHex", "GeomSf")
+    # (the geom whose spec needs a suggested package)
+    optional <- "GeomHex"
     if (requireNamespace("hexbin", quietly = TRUE)) {
         # (a single group so that its `draw_group()` method is given all of the rows)
         specs$GeomHex <- spec(rows, aes(x, y, group = 1, pattern = pat))
-    }
-    if (requireNamespace("sf", quietly = TRUE)) {
-        # (the point doesn't have an area and the squares of the multipolygon are filled as one area by ours
-        #  but each by tracing)
-        geometry <- sf::st_sfc(sf_square(6), sf::st_multipolygon(list(sf_square(0), sf_square(2))),
-                               sf::st_point(c(9, 0)), sf_square(4))
-        specs$GeomSf <- spec(sf::st_sf(pat = pats, geometry = geometry), aes(geometry = geometry, pattern = pat),
-                             stat = "sf", patterns = pats[-3L], extra = coord_sf(), pooled = TRUE)
     }
     # the patterns of the areas (in drawing order) `geom` draws for a `spec`
     area_patterns <- function(geom, spec) {
@@ -583,7 +580,6 @@ test_that("`with_pattern()` makes a pattern layer from a layer", {
                  "can't make a pattern plot from a plot")
     expect_error(with_pattern(GeomCol, pattern = "circle"), "can't make a pattern geom from a geom")
     # so a list of a layer and a coord (e.g. what `geom_sf()` returns) can be given
-    skip_if_not_installed("sf")
     layers <- geom_sf(fill = "red")
     patterned <- with_pattern(layers, pattern = "circle", mapping = aes(pattern_fill = k))
     expect_length(patterned, length(layers))
