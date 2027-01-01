@@ -1,7 +1,7 @@
 Package: ggpattern
 Type: Package
 Title: 'ggplot2' Pattern Geoms
-Version: 1.4.2-3
+Version: 1.4.2-4
 Authors@R: c(person("Mike", "FC", role = "aut"),
              person("Trevor L.", "Davis", role = c("aut", "cre"),
                     email = "trevor.l.davis@gmail.com",
@@ -24,6 +24,7 @@ Imports:
     lifecycle,
     rlang (>= 1.1.3),
     scales,
+    sf (>= 1.1-4),
     vctrs
 Suggests: 
     ambient,
@@ -39,7 +40,6 @@ Suggests:
     ragg (>= 1.2.0),
     readr,
     rmarkdown (>= 2.27),
-    sf (>= 0.7-3),
     svglite (>= 2.1.3),
     testthat (>= 3.1.9),
     vdiffr (>= 1.0.6),
