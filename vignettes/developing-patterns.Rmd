@@ -110,6 +110,23 @@ Also note that `{ggpattern}` will only pass pattern aesthetics values of length 
 but if the pattern is called directly by `gridpattern::patternGrob()` then the pattern
 may be passed pattern parameters of arbitrary length.
 
+### Mapping generic pattern options
+
+Use `pattern_option_1` through `pattern_option_5` to pass extra values to a custom
+pattern. These aesthetics have no dedicated scales, so a mapping passes the data
+values through unchanged by default. Add `ggplot2::scale_discrete_manual()` to
+translate data levels into values your custom pattern expects.
+
+For example, if you registered `"my_pattern"` and it expects `"A"` or `"B"` in
+`params$pattern_option_1`, use a named vector to map the data levels:
+
+```{r eval = FALSE}
+df <- data.frame(group = c("low", "high"), count = c(2, 3))
+ggplot(df, aes(group, count, pattern_option_1 = group)) +
+  geom_col_pattern(pattern = "my_pattern") +
+  scale_discrete_manual("pattern_option_1", values = c(low = "A", high = "B"))
+```
+
 ## <a name="geometry-based"></a> Geometry-based pattern functions - Formal Arguments and Return Values
 
 All geometry-based pattern creation functions must:
