@@ -1,12 +1,57 @@
 test_that("scale errors work as expected", {
     expect_error(scale_pattern_linetype_continuous())
-    expect_error(scale_pattern_shape_continuous())
-
+    expect_error(
+        scale_values(scale_pattern_shape_continuous(), "pattern_shape", 1:3),
+        "scale_pattern_shape_continuous.*needs a palette"
+    )
+    expect_error(
+        scale_values(scale_pattern_shape_binned(), "pattern_shape", 1:3),
+        "scale_pattern_shape_binned.*needs a palette"
+    )
 })
 
 test_that("scale warns work as expected", {
-    expect_warning(scale_pattern_shape_ordinal())
     expect_warning(scale_pattern_alpha_discrete())
+})
+
+test_that("numeric pattern shapes use an ordered palette", {
+    choices <- c("convex3", "convex4", "convex5")
+    scale <- scale_pattern_shape_continuous(choices = choices)
+    expect_equal(scale_values(scale, "pattern_shape", c(0, 0.3, 0.4, 0.7, 1, NA)),
+                 c(choices[c(1, 1, 2, 3, 3)], NA))
+
+    scale <- scale_pattern_shape_binned(choices = choices, breaks = c(1, 2))
+    expect_equal(scale_values(scale, "pattern_shape", c(0, 1, 2, 10, NA)),
+                 c(choices[c(1, 1, 2, 3)], NA))
+})
+
+test_that("explicit palettes take precedence over choices and theme defaults", {
+    theme <- ggplot2::theme(palette.pattern_shape.continuous = function(x) {
+        ifelse(x < 0.5, "convex3", "convex4")
+    })
+    expect_equal(scale_values(NULL, "pattern_shape", c(0, 1), theme),
+                 c("convex3", "convex4"))
+    expect_equal(
+        scale_values(scale_pattern_shape_binned(breaks = 0.5), "pattern_shape", c(0, 1), theme),
+        c("convex3", "convex4")
+    )
+
+    palette <- function(x) rep("convex6", length(x))
+    scale <- scale_pattern_shape_continuous(choices = c("convex4", "convex5"), palette = palette)
+    expect_equal(scale_values(scale, "pattern_shape", c(0, 1), theme),
+                 rep("convex6", 2))
+
+    scale <- scale_pattern_shape_binned(breaks = 0.5, palette = palette)
+    expect_equal(scale_values(scale, "pattern_shape", c(0, 1), theme),
+                 rep("convex6", 2))
+})
+
+test_that("ordinal pattern shapes accept ordered shape palettes", {
+    values <- ordered(c("low", "middle", "high"), levels = c("low", "middle", "high"))
+    palette <- c("convex3", "convex4", "convex5")
+    scale <- scale_pattern_shape_ordinal(palette = palette)
+    expect_warning(mapped <- scale_values(scale, "pattern_shape", values), NA)
+    expect_equal(mapped, palette)
 })
 
 test_that("scales work as expected", {
